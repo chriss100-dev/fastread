@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>FastRead – Schneller lesen</title>
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FastRead">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #0f1115;
+    --bg-elev: #181b22;
+    --bg-elev2: #1f232c;
+    --text: #e8eaf0;
+    --text-dim: #9aa1ad;
+    --accent: #e6453a;
+    --accent-soft: rgba(230, 69, 58, 0.14);
+    --line: #2a2f3a;
+    --ok: #3fb96b;
+    --focus: #4f8ef7;
+    --radius: 12px;
+  }
+  [data-theme="light"] {
+    --bg: #f6f7f9;
+    --bg-elev: #ffffff;
+    --bg-elev2: #eef0f4;
+    --text: #1c2230;
+    --text-dim: #5c6675;
+    --accent: #d32f23;
+    --accent-soft: rgba(211, 47, 35, 0.10);
+    --line: #d9dde5;
+    --focus: #2f6fdb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; background: none; border: none; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 2px;
+  }
+
+  .app { max-width: 980px; margin: 0 auto; padding: 20px 20px 48px; }
+
+  header.topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0 18px;
+  }
+  .logo { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .logo .dot { color: var(--accent); }
+  .logo small { display: block; font-size: 12px; font-weight: 400; color: var(--text-dim); letter-spacing: 0; }
+  .iconbtn {
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 12px; background: var(--bg-elev); color: var(--text-dim);
+    font-size: 13px;
+  }
+  .iconbtn:hover { color: var(--text); border-color: var(--text-dim); }
+
+  /* ---------- Setup ---------- */
+  .card {
+    background: var(--bg-elev); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px;
+  }
+  textarea#input {
+    width: 100%; min-height: 220px; resize: vertical;
+    background: var(--bg-elev2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px; font: inherit; font-size: 15px;
+  }
+  textarea#input::placeholder { color: var(--text-dim); }
+  .input-meta {
+    display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
+    margin-top: 10px; color: var(--text-dim); font-size: 13px;
+  }
+  .input-meta .spacer { flex: 1; }
+  .linklike { color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+  .linklike:hover { color: var(--text); }
+
+  .settings {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 14px 22px; margin-top: 22px;
+  }
+  .setting { display: flex; flex-direction: column; gap: 6px; }
+  .setting > label { font-size: 13px; color: var(--text-dim); display: flex; justify-content: space-between; }
+  .setting output { color: var(--text); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { flex: 1; padding: 9px 6px; font-size: 13.5px; background: var(--bg-elev2); color: var(--text-dim); }
+  .seg button.active { background: var(--accent-soft); color: var(--text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent); border-radius: 9px; }
+  .checks { display: flex; flex-direction: column; gap: 9px; font-size: 14px; }
+  .checks label { display: flex; gap: 9px; align-items: center; cursor: pointer; }
+  .checks input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+  .startrow { display: flex; gap: 14px; align-items: center; margin-top: 24px; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 16px;
+    border-radius: 10px; padding: 13px 34px; border: none;
+  }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; filter: none; }
+  #resumeBtn {
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 20px;
+    background: var(--bg-elev2); font-size: 14px;
+  }
+  #resumeBtn:hover { border-color: var(--text-dim); }
+
+  details.science { margin-top: 26px; color: var(--text-dim); font-size: 14px; }
+  details.science summary { cursor: pointer; color: var(--text); font-weight: 600; font-size: 14px; }
+  details.science .inner { margin-top: 10px; display: grid; gap: 8px; max-width: 72ch; }
+  details.science b { color: var(--text); }
+
+  /* ---------- Reader ---------- */
+  .hidden { display: none !important; }
+  #reader { display: flex; flex-direction: column; min-height: calc(100vh - 110px); }
+
+  .reader-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .reader-top .status { color: var(--text-dim); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+
+  /* RSVP stage */
+  #rsvpStage {
+    flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+    cursor: pointer; user-select: none; min-height: 300px; position: relative;
+  }
+  .reticle { width: min(92vw, 760px); position: relative; }
+  .guide { display: flex; justify-content: center; }
+  .guide .tick { width: 2px; height: 16px; background: var(--accent); opacity: 0.85; }
+  .guide .bar  { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); top: 50%; }
+  .guide { position: relative; height: 16px; }
+  #wordline {
+    display: flex; align-items: baseline; padding: 22px 0;
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: var(--word-size, 44px); font-weight: 600; letter-spacing: 0.01em;
+    white-space: pre;
+  }
+  #wleft  { flex: 1 1 0; text-align: right; overflow: visible; }
+  #worp   { color: var(--accent); }
+  #wright { flex: 1 1 0; text-align: left; }
+  #wordline.centered { justify-content: center; }
+  #wordline.centered #wleft, #wordline.centered #wright { flex: 0 0 auto; text-align: center; }
+
+  .hintline { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; color: var(--text-dim); font-size: 13px; }
+
+  /* Kontextsatz bei Pause */
+  #contextBox {
+    margin: 4px auto 0; max-width: 70ch; text-align: center;
+    color: var(--text-dim); font-size: 15.5px; line-height: 1.65;
+    background: var(--bg-elev); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 18px;
+  }
+  #contextBox mark { background: var(--accent-soft); color: var(--text); border-radius: 4px; padding: 0 3px; }
+
+  /* Pacer stage */
+  #pacerStage {
+    flex: 1; overflow-y: auto; max-height: calc(100vh - 280px);
+    background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 28px clamp(18px, 5vw, 56px); font-size: 18.5px; line-height: 1.9;
+  }
+  #pacerStage p { margin-bottom: 1.1em; max-width: 68ch; }
+  #pacerStage .w { cursor: pointer; border-radius: 4px; padding: 1px 2px; }
+  #pacerStage .w:hover { background: var(--bg-elev2); }
+  #pacerStage .w.cur { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+  #pacerStage .w.read { color: var(--text-dim); }
+
+  /* Controls */
+  .controls {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin-top: 18px; flex-wrap: wrap;
+  }
+  .ctl {
+    border: 1px solid var(--line); background: var(--bg-elev); border-radius: 10px;
+    padding: 10px 16px; font-size: 14px; color: var(--text);
+  }
+  .ctl:hover { border-color: var(--text-dim); }
+  .ctl.big { padding: 12px 30px; font-weight: 700; font-size: 15px; background: var(--accent); border-color: var(--accent); color: #fff; min-width: 130px; }
+  .ctl.big:hover { filter: brightness(1.1); }
+  .wpmbox { display: flex; align-items: center; gap: 6px; }
+  #wpmLive { min-width: 86px; text-align: center; font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; }
+  #wpmLive small { color: var(--text-dim); font-weight: 400; }
+
+  .progresswrap { margin-top: 16px; cursor: pointer; padding: 6px 0; }
+  .progress { height: 6px; background: var(--bg-elev2); border-radius: 3px; overflow: hidden; }
+  .progress > div { height: 100%; width: 0%; background: var(--accent); border-radius: 3px; transition: width 120ms linear; }
+
+  .shortcuts { text-align: center; color: var(--text-dim); font-size: 12.5px; margin-top: 12px; }
+  .shortcuts kbd {
+    background: var(--bg-elev2); border: 1px solid var(--line); border-bottom-width: 2px;
+    border-radius: 5px; padding: 1px 6px; font-family: inherit; font-size: 11.5px;
+  }
+
+  /* Fertig-Overlay */
+  #doneOverlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55); backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center; z-index: 50;
+  }
+  .done-card {
+    background: var(--bg-elev); border: 1px solid var(--line); border-radius: 16px;
+    padding: 36px 44px; text-align: center; max-width: 420px;
+  }
+  .done-card h2 { font-size: 26px; margin-bottom: 8px; }
+  .done-card .check { font-size: 40px; color: var(--ok); }
+  .done-card p { color: var(--text-dim); margin-bottom: 22px; font-size: 14.5px; }
+  .done-card .row { display: flex; gap: 10px; justify-content: center; }
+
+  @media (max-width: 560px) {
+    :root { --word-size: 32px; }
+    .app { padding: 12px 12px 36px; }
+    .ctl { padding: 9px 12px; }
+  }
+</style>
+</head>
+<body data-theme="dark">
+<div class="app">
+
+  <header class="topbar">
+    <div class="logo">Fast<span class="dot">Read</span><small>Schneller lesen. Mehr behalten.</small></div>
+    <button class="iconbtn" id="themeBtn" type="button" title="Hell/Dunkel umschalten">🌓 Design</button>
+  </header>
+
+  <!-- ================= SETUP ================= -->
+  <section id="setup" class="card">
+    <textarea id="input" placeholder="Text hier einfügen … (Strg/Cmd + V)&#10;&#10;Artikel, E-Mail, Bericht, Buchkapitel – einfach reinkopieren und loslesen." spellcheck="false"></textarea>
+    <div class="input-meta">
+      <span id="metaWords">0 Wörter</span>
+      <span id="metaTime">–</span>
+      <span class="spacer"></span>
+      <button class="linklike" id="sampleBtn" type="button">Beispieltext laden</button>
+      <button class="linklike" id="clearBtn" type="button">Leeren</button>
+    </div>
+
+    <div class="settings">
+      <div class="setting">
+        <label>Lesemodus</label>
+        <div class="seg" id="modeSeg">
+          <button type="button" data-mode="rsvp" class="active" title="Ein Wort nach dem anderen an fester Position (RSVP)">⚡ Blitzwort</button>
+          <button type="button" data-mode="pacer" title="Ganzer Text mit Laufmarkierung – Zurückspringen mit den Augen bleibt möglich">📖 Lauftext</button>
+        </div>
+      </div>
+      <div class="setting">
+        <label>Tempo <output id="wpmOut">350 WPM</output></label>
+        <input type="range" id="wpm" min="100" max="1000" step="10" value="350">
+      </div>
+      <div class="setting">
+        <label>Wörter pro Anzeige <output id="chunkOut">1</output></label>
+        <input type="range" id="chunk" min="1" max="3" step="1" value="1">
+      </div>
+      <div class="setting">
+        <label>Schriftgröße <output id="fontOut">44 px</output></label>
+        <input type="range" id="fontSize" min="24" max="72" step="2" value="44">
+      </div>
+      <div class="setting checks">
+        <label><input type="checkbox" id="optOrp" checked> Roten Fixationspunkt markieren (ORP)</label>
+        <label><input type="checkbox" id="optPunct" checked> Pausen an Satzzeichen &amp; Absätzen</label>
+      </div>
+      <div class="setting checks">
+        <label><input type="checkbox" id="optLong" checked> Lange Wörter &amp; Zahlen länger anzeigen</label>
+        <label><input type="checkbox" id="optRamp" checked> Sanft beschleunigen nach jeder Pause</label>
+      </div>
+    </div>
+
+    <div class="startrow">
+      <button class="btn-primary" id="startBtn" type="button" disabled>Loslesen ▸</button>
+      <button id="resumeBtn" type="button" class="hidden">Weiterlesen bei <span id="resumePct"></span></button>
+    </div>
+
+    <details class="science">
+      <summary>Warum diese Technik funktioniert (und wo ihre Grenzen liegen)</summary>
+      <div class="inner">
+        <p><b>RSVP („Blitzwort“):</b> Beim normalen Lesen springt das Auge in Sakkaden von Wort zu Wort. FastRead zeigt Wörter nacheinander an einer festen Position – die Augenbewegung entfällt, das Tempo steigt deutlich (typisch 2–3×).</p>
+        <p><b>Roter Fixationspunkt (ORP):</b> Das Auge erfasst ein Wort am schnellsten, wenn es leicht links der Wortmitte fixiert. FastRead richtet jedes Wort an diesem Punkt aus und färbt ihn rot – das Auge muss nie suchen (Spritz-Prinzip).</p>
+        <p><b>Adaptives Timing:</b> Lange Wörter, Zahlen, Kommas, Satzenden und Absätze bekommen automatisch mehr Zeit – das entspricht dem natürlichen Leserhythmus und schützt das Verständnis.</p>
+        <p><b>Ehrlicher Hinweis aus der Forschung:</b> Studien (u.&nbsp;a. Schotter &amp; Rayner) zeigen, dass Zurückspringen im Text („Regressionen“) wichtig fürs Verständnis ist. Deshalb kannst du hier jederzeit pausieren (der aktuelle Satz wird eingeblendet), satzweise zurückspringen oder den Modus „Lauftext“ nutzen, bei dem der ganze Text sichtbar bleibt. Für anspruchsvolle Texte sind 300–450 WPM realistisch; ab ~600 WPM leidet das Verständnis messbar.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ================= READER ================= -->
+  <section id="reader" class="hidden">
+    <div class="reader-top">
+      <button class="iconbtn" id="backToSetup" type="button">← Neuer Text</button>
+      <div class="status"><span id="statPct">0 %</span> · <span id="statLeft">–</span> verbleibend</div>
+    </div>
+
+    <div id="rsvpStage" title="Klicken zum Starten/Pausieren">
+      <div class="reticle">
+        <div class="guide"><div class="bar"></div><div class="tick"></div></div>
+        <div id="wordline"><span id="wleft"></span><span id="worp"></span><span id="wright"></span></div>
+        <div class="guide"><div class="bar"></div><div class="tick"></div></div>
+      </div>
+      <div class="hintline" id="rsvpHint">Leertaste oder Klick: Start / Pause</div>
+    </div>
+
+    <div id="pacerStage" class="hidden"></div>
+
+    <div id="contextBox" class="hidden"></div>
+
+    <div class="controls">
+      <button class="ctl" id="prevSent" type="button" title="Einen Satz zurück (←)">⏮ Satz</button>
+      <button class="ctl big" id="playBtn" type="button">▶ Start</button>
+      <button class="ctl" id="nextSent" type="button" title="Einen Satz vor (→)">Satz ⏭</button>
+      <div class="wpmbox">
+        <button class="ctl" id="wpmMinus" type="button" title="Langsamer (↓)">−</button>
+        <div id="wpmLive">350 <small>WPM</small></div>
+        <button class="ctl" id="wpmPlus" type="button" title="Schneller (↑)">+</button>
+      </div>
+    </div>
+
+    <div class="progresswrap" id="progressWrap" title="Klicken zum Springen">
+      <div class="progress"><div id="progressBar"></div></div>
+    </div>
+
+    <div class="shortcuts">
+      <kbd>Leertaste</kbd> Start/Pause &nbsp; <kbd>←</kbd>/<kbd>→</kbd> Satz zurück/vor &nbsp;
+      <kbd>↑</kbd>/<kbd>↓</kbd> Tempo ±25 &nbsp; <kbd>Esc</kbd> zurück zum Text
+    </div>
+  </section>
+
+</div>
+
+<!-- Fertig-Overlay -->
+<div id="doneOverlay" class="hidden">
+  <div class="done-card">
+    <div class="check">✓</div>
+    <h2>Fertig gelesen!</h2>
+    <p id="doneStats"></p>
+    <div class="row">
+      <button class="ctl" id="doneRestart" type="button">Nochmal lesen</button>
+      <button class="ctl big" id="doneNew" type="button">Neuer Text</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =================================================================
+   FastRead – RSVP-Schnellleser mit ORP, adaptivem Timing & Pacer
+   ================================================================= */
+
+const $ = (id) => document.getElementById(id);
+
+const els = {
+  setup: $("setup"), reader: $("reader"),
+  input: $("input"), metaWords: $("metaWords"), metaTime: $("metaTime"),
+  startBtn: $("startBtn"), resumeBtn: $("resumeBtn"), resumePct: $("resumePct"),
+  sampleBtn: $("sampleBtn"), clearBtn: $("clearBtn"),
+  wpm: $("wpm"), wpmOut: $("wpmOut"), chunk: $("chunk"), chunkOut: $("chunkOut"),
+  fontSize: $("fontSize"), fontOut: $("fontOut"),
+  optOrp: $("optOrp"), optPunct: $("optPunct"), optLong: $("optLong"), optRamp: $("optRamp"),
+  modeSeg: $("modeSeg"),
+  rsvpStage: $("rsvpStage"), pacerStage: $("pacerStage"),
+  wordline: $("wordline"), wleft: $("wleft"), worp: $("worp"), wright: $("wright"),
+  contextBox: $("contextBox"), rsvpHint: $("rsvpHint"),
+  playBtn: $("playBtn"), prevSent: $("prevSent"), nextSent: $("nextSent"),
+  wpmMinus: $("wpmMinus"), wpmPlus: $("wpmPlus"), wpmLive: $("wpmLive"),
+  progressWrap: $("progressWrap"), progressBar: $("progressBar"),
+  statPct: $("statPct"), statLeft: $("statLeft"),
+  doneOverlay: $("doneOverlay"), doneStats: $("doneStats"),
+  doneRestart: $("doneRestart"), doneNew: $("doneNew"),
+  backToSetup: $("backToSetup"), themeBtn: $("themeBtn"),
+};
+
+const settings = {
+  wpm: 350, chunk: 1, fontSize: 44, mode: "rsvp",
+  orp: true, punct: true, longWords: true, ramp: true,
+  theme: "dark",
+};
+
+const state = {
+  tokens: [],        // {text, clean, orp, sentence, sentenceEnd, pauseMinor, paraEnd, isNum}
+  chunks: [],        // {tokens:[…], start, end, sentence}
+  tokenToChunk: [],
+  sentenceFirstChunk: [], // sentenceIdx -> erster Chunk dieses Satzes
+  idx: 0,
+  playing: false,
+  timer: null,
+  rampLeft: 0,
+  startedAt: 0,
+  readMs: 0,
+};
+
+/* ---------------- Persistenz ---------------- */
+const LS_KEY = "fastread.v1";
+
+function saveStore(partial) {
+  let cur = {};
+  try { cur = JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch (e) {}
+  localStorage.setItem(LS_KEY, JSON.stringify(Object.assign(cur, partial)));
+}
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch (e) { return {}; }
+}
+function textHash(s) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) | 0; }
+  return h + ":" + s.length;
+}
+
+/* ---------------- Tokenisierung ---------------- */
+const ABBREV = /^(z\.\s?B\.|bzw\.|ca\.|Dr\.|Prof\.|Nr\.|usw\.|etc\.|vgl\.|ggf\.|inkl\.|evtl\.|u\.\s?a\.|d\.\s?h\.|S\.|Abs\.|Art\.|bspw\.|sog\.|max\.|min\.|Mio\.|Mrd\.|St\.|Hr\.|Fr\.|Tel\.|geb\.|gest\.|Jh\.|v\.|n\.|Chr\.)$/i;
+
+function orpIndex(len) {
+  if (len <= 1) return 0;
+  if (len <= 5) return 1;
+  if (len <= 9) return 2;
+  if (len <= 13) return 3;
+  return 4;
+}
+
+// Sehr lange Wörter (deutsche Komposita) in lesbare Teile zerlegen
+function splitLongWord(w) {
+  if (w.length <= 17) return [w];
+  const parts = [];
+  let rest = w;
+  while (rest.length > 17) {
+    parts.push(rest.slice(0, 11) + "‑");
+    rest = rest.slice(11);
+  }
+  parts.push(rest);
+  return parts;
+}
+
+function tokenize(text) {
+  const tokens = [];
+  let sentence = 0;
+  const paragraphs = text.replace(/\r\n?/g, "\n").split(/\n+/);
+
+  for (let p = 0; p < paragraphs.length; p++) {
+    const words = paragraphs[p].trim().split(/\s+/).filter(Boolean);
+    for (let wi = 0; wi < words.length; wi++) {
+      const raw = words[wi];
+      const pieces = splitLongWord(raw);
+      for (let pi = 0; pi < pieces.length; pi++) {
+        const w = pieces[pi];
+        const isLastPiece = pi === pieces.length - 1;
+        // Bereinigtes Wort (ohne führende/abschließende Interpunktion) für ORP
+        const m = w.match(/^([„“"»«‹›'(\[]*)(.*?)([.,;:!?…“”"»«‹›')\]]*)$/);
+        const lead = m ? m[1] : "", core = m ? m[2] : w, trail = m ? m[3] : "";
+        const isAbbrev = ABBREV.test(w) || /^[„“"»«(]?[A-Za-zÄÖÜäöü]\.$/.test(w);
+        const sentenceEnd = isLastPiece && /[.!?…]/.test(trail) && !isAbbrev;
+        const pauseMinor = isLastPiece && !sentenceEnd && /[,;:–—]$/.test(trail || w);
+        const isNum = /\d/.test(core);
+        const orp = lead.length + orpIndex(core.length || w.length);
+
+        tokens.push({
+          text: w, clean: core, orp: Math.min(orp, w.length - 1),
+          sentence, sentenceEnd,
+          pauseMinor, paraEnd: false, isNum,
+        });
+        if (sentenceEnd) sentence++;
+      }
+    }
+    if (tokens.length && p < paragraphs.length - 1) {
+      tokens[tokens.length - 1].paraEnd = true;
+      if (!tokens[tokens.length - 1].sentenceEnd) {
+        tokens[tokens.length - 1].sentenceEnd = true;
+        sentence++;
+      }
+    }
+  }
+  return tokens;
+}
+
+function buildChunks(tokens, chunkSize) {
+  const chunks = [];
+  const tokenToChunk = new Array(tokens.length);
+  const sentenceFirstChunk = [];
+  let cur = [], start = 0;
+
+  const flush = (end) => {
+    if (!cur.length) return;
+    const c = { tokens: cur, start, end, sentence: cur[0].sentence };
+    if (sentenceFirstChunk[c.sentence] === undefined) sentenceFirstChunk[c.sentence] = chunks.length;
+    for (let i = start; i <= end; i++) tokenToChunk[i] = chunks.length;
+    chunks.push(c);
+    cur = [];
+  };
+
+  for (let i = 0; i < tokens.length; i++) {
+    if (!cur.length) start = i;
+    cur.push(tokens[i]);
+    const t = tokens[i];
+    if (cur.length >= chunkSize || t.sentenceEnd || t.paraEnd || t.pauseMinor) flush(i);
+  }
+  flush(tokens.length - 1);
+  return { chunks, tokenToChunk, sentenceFirstChunk };
+}
+
+/* ---------------- Timing ---------------- */
+function chunkDuration(chunk, wpm, opts) {
+  const base = 60000 / wpm;
+  let d = 0;
+  for (const t of chunk.tokens) {
+    let m = 1;
+    if (opts.longWords) {
+      const len = t.clean.length || t.text.length;
+      if (len > 12) m = 1.6;
+      else if (len > 8) m = 1.3;
+      if (t.isNum) m = Math.max(m, 1.8);
+    }
+    d += base * m;
+  }
+  if (opts.punct) {
+    const last = chunk.tokens[chunk.tokens.length - 1];
+    if (last.paraEnd) d += base * 2.2;
+    else if (last.sentenceEnd) d += base * 1.5;
+    else if (last.pauseMinor) d += base * 0.6;
+  }
+  return d;
+}
+
+function totalDuration(chunks, wpm, opts) {
+  let s = 0;
+  for (const c of chunks) s += chunkDuration(c, wpm, opts);
+  return s;
+}
+
+function fmtTime(ms) {
+  const sec = Math.max(0, Math.round(ms / 1000));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  if (m >= 60) return Math.floor(m / 60) + " h " + (m % 60) + " min";
+  if (m > 0) return m + " min " + String(s).padStart(2, "0") + " s";
+  return s + " s";
+}
+
+/* ---------------- Rendering ---------------- */
+function renderChunk() {
+  const chunk = state.chunks[state.idx];
+  if (!chunk) return;
+
+  if (settings.mode === "rsvp") {
+    if (chunk.tokens.length === 1 && settings.orp) {
+      const t = chunk.tokens[0];
+      els.wordline.classList.remove("centered");
+      els.wleft.textContent = t.text.slice(0, t.orp);
+      els.worp.textContent = t.text.charAt(t.orp);
+      els.wright.textContent = t.text.slice(t.orp + 1);
+    } else {
+      els.wordline.classList.add("centered");
+      els.wleft.textContent = "";
+      els.worp.textContent = "";
+      els.wright.textContent = chunk.tokens.map(t => t.text).join(" ");
+      els.wright.style.color = "var(--text)";
+    }
+  } else {
+    // Pacer: Markierung setzen
+    const prev = els.pacerStage.querySelectorAll(".w.cur");
+    prev.forEach(el => { el.classList.remove("cur"); el.classList.add("read"); });
+    let firstEl = null;
+    for (let i = chunk.start; i <= chunk.end; i++) {
+      const el = $("t" + i);
+      if (el) { el.classList.add("cur"); el.classList.remove("read"); if (!firstEl) firstEl = el; }
+    }
+    if (firstEl) {
+      const stage = els.pacerStage;
+      const r = firstEl.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+      if (r.top < sr.top + 60 || r.bottom > sr.bottom - 80) {
+        firstEl.scrollIntoView({ block: "center", behavior: state.playing ? "auto" : "smooth" });
+      }
+    }
+  }
+  updateStatus();
+}
+
+function updateStatus() {
+  const total = state.chunks.length;
+  const pct = total ? Math.min(100, Math.round((state.idx / total) * 100)) : 0;
+  els.progressBar.style.width = pct + "%";
+  els.statPct.textContent = pct + " %";
+
+  let remaining = 0;
+  for (let i = state.idx; i < total; i++) {
+    remaining += chunkDuration(state.chunks[i], settings.wpm, settings);
+  }
+  els.statLeft.textContent = fmtTime(remaining);
+  els.wpmLive.innerHTML = settings.wpm + ' <small>WPM</small>';
+}
+
+function showContext(show) {
+  if (settings.mode !== "rsvp") { els.contextBox.classList.add("hidden"); return; }
+  if (!show) { els.contextBox.classList.add("hidden"); return; }
+  const chunk = state.chunks[state.idx];
+  if (!chunk) return;
+  const s = chunk.sentence;
+  const parts = [];
+  for (const t of state.tokens) {
+    if (t.sentence !== s) { if (t.sentence > s) break; continue; }
+    parts.push(t);
+  }
+  const curSet = new Set(chunk.tokens);
+  els.contextBox.innerHTML = parts.map(t =>
+    curSet.has(t) ? "<mark>" + escapeHtml(t.text) + "</mark>" : escapeHtml(t.text)
+  ).join(" ");
+  els.contextBox.classList.remove("hidden");
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function buildPacerDom() {
+  const frag = document.createDocumentFragment();
+  let p = document.createElement("p");
+  state.tokens.forEach((t, i) => {
+    const span = document.createElement("span");
+    span.className = "w";
+    span.id = "t" + i;
+    span.textContent = t.text;
+    span.addEventListener("click", () => { seekToChunk(state.tokenToChunk[i]); });
+    p.appendChild(span);
+    p.appendChild(document.createTextNode(" "));
+    if (t.paraEnd) { frag.appendChild(p); p = document.createElement("p"); }
+  });
+  if (p.childNodes.length) frag.appendChild(p);
+  els.pacerStage.innerHTML = "";
+  els.pacerStage.appendChild(frag);
+}
+
+/* ---------------- Wiedergabe ---------------- */
+function tick() {
+  renderChunk();
+  let d = chunkDuration(state.chunks[state.idx], settings.wpm, settings);
+  if (settings.ramp && state.rampLeft > 0) {
+    d *= 1 + state.rampLeft * 0.09;
+    state.rampLeft--;
+  }
+  state.timer = setTimeout(() => {
+    if (state.idx >= state.chunks.length - 1) { finish(); return; }
+    state.idx++;
+    saveProgressThrottled();
+    tick();
+  }, d);
+}
+
+function play() {
+  if (state.playing || !state.chunks.length) return;
+  if (state.idx >= state.chunks.length - 1 && els.doneOverlay.classList.contains("hidden") === false) return;
+  state.playing = true;
+  state.rampLeft = settings.ramp ? 10 : 0;
+  state.startedAt = Date.now();
+  els.playBtn.textContent = "⏸ Pause";
+  els.rsvpHint.style.visibility = "hidden";
+  showContext(false);
+  tick();
+}
+
+function pause() {
+  if (!state.playing) return;
+  state.playing = false;
+  clearTimeout(state.timer);
+  state.readMs += Date.now() - state.startedAt;
+  els.playBtn.textContent = "▶ Weiter";
+  els.rsvpHint.style.visibility = "visible";
+  showContext(true);
+  saveProgress();
+}
+
+function togglePlay() { state.playing ? pause() : play(); }
+
+function seekToChunk(i) {
+  const wasPlaying = state.playing;
+  if (wasPlaying) { clearTimeout(state.timer); state.playing = false; state.readMs += Date.now() - state.startedAt; }
+  state.idx = Math.max(0, Math.min(i, state.chunks.length - 1));
+  hideDone();
+  if (wasPlaying) { play(); } else { renderChunk(); showContext(true); }
+  saveProgress();
+}
+
+function sentenceStartChunk(chunkIdx) {
+  const c = state.chunks[chunkIdx];
+  return c ? state.sentenceFirstChunk[c.sentence] : 0;
+}
+
+function prevSentence() {
+  const startCur = sentenceStartChunk(state.idx);
+  if (state.idx > startCur) { seekToChunk(startCur); return; }
+  const s = state.chunks[state.idx].sentence;
+  seekToChunk(s > 0 ? state.sentenceFirstChunk[s - 1] : 0);
+}
+
+function nextSentence() {
+  const s = state.chunks[state.idx].sentence;
+  const next = state.sentenceFirstChunk[s + 1];
+  if (next !== undefined) seekToChunk(next);
+  else seekToChunk(state.chunks.length - 1);
+}
+
+function finish() {
+  state.playing = false;
+  clearTimeout(state.timer);
+  state.readMs += Date.now() - state.startedAt;
+  state.idx = state.chunks.length - 1;
+  renderChunk();
+  els.progressBar.style.width = "100%";
+  els.statPct.textContent = "100 %";
+  els.playBtn.textContent = "▶ Start";
+
+  const words = state.tokens.length;
+  const mins = state.readMs / 60000;
+  const effWpm = mins > 0.005 ? Math.round(words / mins) : settings.wpm;
+  els.doneStats.textContent = words.toLocaleString("de-DE") + " Wörter in " + fmtTime(state.readMs) +
+    " – das entspricht effektiv " + effWpm.toLocaleString("de-DE") + " Wörtern pro Minute.";
+  els.doneOverlay.classList.remove("hidden");
+  saveStore({ progressIdx: 0 });
+}
+
+function hideDone() { els.doneOverlay.classList.add("hidden"); }
+
+/* ---------------- Fortschritt speichern ---------------- */
+let saveTimer = null;
+function saveProgress() {
+  saveStore({ text: els.input.value, hash: textHash(els.input.value), progressIdx: state.idx });
+}
+function saveProgressThrottled() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => { saveTimer = null; saveProgress(); }, 2000);
+}
+
+/* ---------------- Setup-Logik ---------------- */
+function applySettingsToUI() {
+  els.wpm.value = settings.wpm; els.wpmOut.textContent = settings.wpm + " WPM";
+  els.chunk.value = settings.chunk; els.chunkOut.textContent = settings.chunk;
+  els.fontSize.value = settings.fontSize; els.fontOut.textContent = settings.fontSize + " px";
+  els.optOrp.checked = settings.orp; els.optPunct.checked = settings.punct;
+  els.optLong.checked = settings.longWords; els.optRamp.checked = settings.ramp;
+  document.body.dataset.theme = settings.theme;
+  document.documentElement.style.setProperty("--word-size", settings.fontSize + "px");
+  els.modeSeg.querySelectorAll("button").forEach(b =>
+    b.classList.toggle("active", b.dataset.mode === settings.mode));
+}
+
+function persistSettings() {
+  saveStore({ settings: {
+    wpm: settings.wpm, chunk: settings.chunk, fontSize: settings.fontSize, mode: settings.mode,
+    orp: settings.orp, punct: settings.punct, longWords: settings.longWords, ramp: settings.ramp,
+    theme: settings.theme,
+  }});
+}
+
+function updateMeta() {
+  const text = els.input.value.trim();
+  const words = text ? text.split(/\s+/).length : 0;
+  els.metaWords.textContent = words.toLocaleString("de-DE") + (words === 1 ? " Wort" : " Wörter");
+  if (words) {
+    const toks = tokenize(text);
+    const { chunks } = buildChunks(toks, settings.chunk);
+    els.metaTime.textContent = "≈ " + fmtTime(totalDuration(chunks, settings.wpm, settings)) + " bei " + settings.wpm + " WPM";
+  } else {
+    els.metaTime.textContent = "–";
+  }
+  els.startBtn.disabled = words === 0;
+}
+
+function startReading(resumeIdx) {
+  const text = els.input.value;
+  if (!text.trim()) return;
+
+  state.tokens = tokenize(text);
+  const built = buildChunks(state.tokens, settings.chunk);
+  state.chunks = built.chunks;
+  state.tokenToChunk = built.tokenToChunk;
+  state.sentenceFirstChunk = built.sentenceFirstChunk;
+  state.idx = 0;
+  state.readMs = 0;
+  state.playing = false;
+  clearTimeout(state.timer);
+  hideDone();
+
+  if (resumeIdx && resumeIdx > 0 && resumeIdx < state.chunks.length - 1) {
+    state.idx = sentenceStartChunk(resumeIdx); // beim Satzanfang wieder einsteigen
+  }
+
+  els.setup.classList.add("hidden");
+  els.reader.classList.remove("hidden");
+  const rsvp = settings.mode === "rsvp";
+  els.rsvpStage.classList.toggle("hidden", !rsvp);
+  els.pacerStage.classList.toggle("hidden", rsvp);
+  if (!rsvp) buildPacerDom();
+
+  els.playBtn.textContent = "▶ Start";
+  els.rsvpHint.style.visibility = "visible";
+  renderChunk();
+  showContext(true);
+  saveProgress();
+}
+
+function backToSetup() {
+  pause();
+  els.reader.classList.add("hidden");
+  els.setup.classList.remove("hidden");
+  hideDone();
+  updateMeta();
+  refreshResumeButton();
+}
+
+function refreshResumeButton() {
+  const store = loadStore();
+  const text = els.input.value;
+  if (store.progressIdx > 0 && store.hash === textHash(text) && text.trim()) {
+    // Prozent grob schätzen
+    const toks = tokenize(text);
+    const { chunks } = buildChunks(toks, settings.chunk);
+    const pct = Math.min(99, Math.round((store.progressIdx / Math.max(1, chunks.length)) * 100));
+    els.resumePct.textContent = pct + " %";
+    els.resumeBtn.classList.remove("hidden");
+    els.resumeBtn.dataset.idx = store.progressIdx;
+  } else {
+    els.resumeBtn.classList.add("hidden");
+  }
+}
+
+/* ---------------- Beispieltext ---------------- */
+const SAMPLE = `Schneller lesen ist keine Zauberei – es ist Training mit der richtigen Technik.
+
+Beim normalen Lesen springt dein Auge ruckartig über die Zeile. Diese Sprünge heißen Sakkaden. Zwischen den Sprüngen hält das Auge kurz an, um ein Wort zu erfassen. Ein großer Teil der Lesezeit geht dabei für die Steuerung der Augenbewegung verloren, nicht für das Verstehen.
+
+Genau hier setzt FastRead an: Die Wörter kommen nacheinander zu dir, immer an derselben Stelle. Dein Auge bleibt ruhig, dein Gehirn bekommt einen gleichmäßigen Strom von Wörtern. Der rot markierte Buchstabe zeigt den optimalen Fixationspunkt – die Stelle, an der dein Auge ein Wort am schnellsten erkennt.
+
+Ein paar Tipps für den Anfang: Starte mit 300 bis 350 Wörtern pro Minute. Das fühlt sich anfangs schnell an, wird aber nach wenigen Minuten angenehm. Steigere das Tempo in kleinen Schritten, zum Beispiel um 25 WPM. Wenn ein Gedanke nicht hängen bleibt, drücke die Leertaste: Der aktuelle Satz wird eingeblendet, und mit der Pfeiltaste springst du satzweise zurück.
+
+Wichtig ist Ehrlichkeit: Bei sehr hohem Tempo, etwa ab 600 Wörtern pro Minute, leidet das Verständnis – das zeigen Studien deutlich. Für E-Mails, Nachrichten und leichte Texte ist hohes Tempo trotzdem ein echter Gewinn. Für komplexe Fachtexte nutzt du besser den Lauftext-Modus, bei dem der ganze Text sichtbar bleibt und deine Augen jederzeit zurückspringen können.
+
+Und jetzt: Text einfügen, Tempo wählen, loslesen. Viel Spaß beim Training!`;
+
+/* ---------------- Events ---------------- */
+els.input.addEventListener("input", () => { updateMeta(); refreshResumeButton(); });
+els.sampleBtn.addEventListener("click", () => { els.input.value = SAMPLE; updateMeta(); refreshResumeButton(); });
+els.clearBtn.addEventListener("click", () => { els.input.value = ""; updateMeta(); refreshResumeButton(); els.input.focus(); });
+
+els.wpm.addEventListener("input", () => { settings.wpm = +els.wpm.value; els.wpmOut.textContent = settings.wpm + " WPM"; updateMeta(); persistSettings(); });
+els.chunk.addEventListener("input", () => { settings.chunk = +els.chunk.value; els.chunkOut.textContent = settings.chunk; updateMeta(); persistSettings(); });
+els.fontSize.addEventListener("input", () => {
+  settings.fontSize = +els.fontSize.value;
+  els.fontOut.textContent = settings.fontSize + " px";
+  document.documentElement.style.setProperty("--word-size", settings.fontSize + "px");
+  persistSettings();
+});
+[["optOrp","orp"],["optPunct","punct"],["optLong","longWords"],["optRamp","ramp"]].forEach(([id, key]) => {
+  els[id].addEventListener("change", () => { settings[key] = els[id].checked; updateMeta(); persistSettings(); });
+});
+els.modeSeg.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-mode]");
+  if (!btn) return;
+  settings.mode = btn.dataset.mode;
+  applySettingsToUI();
+  persistSettings();
+});
+
+els.startBtn.addEventListener("click", () => startReading(0));
+els.resumeBtn.addEventListener("click", () => startReading(+els.resumeBtn.dataset.idx || 0));
+els.backToSetup.addEventListener("click", backToSetup);
+
+els.playBtn.addEventListener("click", togglePlay);
+els.rsvpStage.addEventListener("click", togglePlay);
+els.prevSent.addEventListener("click", prevSentence);
+els.nextSent.addEventListener("click", nextSentence);
+
+function changeWpm(delta) {
+  settings.wpm = Math.max(100, Math.min(1000, settings.wpm + delta));
+  els.wpm.value = settings.wpm;
+  els.wpmOut.textContent = settings.wpm + " WPM";
+  updateStatus();
+  persistSettings();
+}
+els.wpmMinus.addEventListener("click", () => changeWpm(-25));
+els.wpmPlus.addEventListener("click", () => changeWpm(25));
+
+els.progressWrap.addEventListener("click", (e) => {
+  const rect = els.progressWrap.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  seekToChunk(Math.floor(frac * state.chunks.length));
+});
+
+els.doneRestart.addEventListener("click", () => { hideDone(); seekToChunk(0); showContext(false); });
+els.doneNew.addEventListener("click", () => { hideDone(); backToSetup(); els.input.focus(); });
+
+els.themeBtn.addEventListener("click", () => {
+  settings.theme = settings.theme === "dark" ? "light" : "dark";
+  document.body.dataset.theme = settings.theme;
+  persistSettings();
+});
+
+document.addEventListener("keydown", (e) => {
+  const inReader = !els.reader.classList.contains("hidden");
+  if (e.target === els.input) return;
+  if (!inReader) return;
+  switch (e.key) {
+    case " ": e.preventDefault(); hideDone(); togglePlay(); break;
+    case "ArrowLeft": e.preventDefault(); prevSentence(); break;
+    case "ArrowRight": e.preventDefault(); nextSentence(); break;
+    case "ArrowUp": e.preventDefault(); changeWpm(25); break;
+    case "ArrowDown": e.preventDefault(); changeWpm(-25); break;
+    case "Escape": e.preventDefault(); backToSetup(); break;
+  }
+});
+
+/* ---------------- PWA: offline-fähig, sobald gehostet ---------------- */
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+/* ---------------- Init ---------------- */
+(function init() {
+  const store = loadStore();
+  if (store.settings) Object.assign(settings, store.settings);
+  if (store.text) els.input.value = store.text;
+  applySettingsToUI();
+  updateMeta();
+  refreshResumeButton();
+})();
+</script>
+</body>
+</html>
